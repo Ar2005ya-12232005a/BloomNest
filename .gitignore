@@ -1,0 +1,98 @@
+
+# ==============================
+# Secrets and environment files
+# ==============================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ==============================
+# Python
+# ==============================
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+env/
+ENV/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ==============================
+# ML models
+# Keep risk_model.json and risk_meta.json
+# ==============================
+*.joblib
+*.pkl
+*.pickle
+*.pt
+*.pth
+*.h5
+*.onnx
+
+# ==============================
+# Datasets and local data
+# ==============================
+ml/data/
+*.csv
+*.xlsx
+*.xls
+*.parquet
+
+# ==============================
+# ML outputs
+# ==============================
+ml/results/
+.ipynb_checkpoints/
+
+# ==============================
+# RAG, vector stores and agent logs
+# ==============================
+backend/app/rag/store/
+backend/app/rag/index/
+backend/app/rag/chroma/
+chroma_db/
+*.faiss
+*.index
+backend/app/agent/logs/
+*.log
+
+# ==============================
+# Local databases
+# ==============================
+*.db
+*.sqlite
+*.sqlite3
+*.sql
+
+# ==============================
+# Temporary scripts
+# ==============================
+backend/check_model.py
+
+# ==============================
+# Node.js and frontend
+# ==============================
+node_modules/
+dist/
+build/
+.next/
+.vite/
+coverage/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# ==============================
+# Editors and operating systems
+# ==============================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
