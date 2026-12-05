@@ -5,15 +5,18 @@ export default function AuthForm({ onAuth, onCancel }) {
   const [mode, setMode] = useState("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const login = mode === "login";
 
   async function submit(e) {
     e.preventDefault();
     setError("");
     setBusy(true);
     try {
-      const data = await api(`/auth/${mode === "login" ? "login" : "register"}`, {
+      const data = await api(`/auth/${login ? "login" : "register"}`, {
         method: "POST",
         body: { email, password },
       });
@@ -27,29 +30,46 @@ export default function AuthForm({ onAuth, onCancel }) {
   }
 
   return (
-    <form className="card" onSubmit={submit}>
-      <h2>{mode === "login" ? "Log in" : "Create account"}</h2>
-      <label>Email
+    <form className="auth" onSubmit={submit}>
+      <h2>{login ? "Welcome back" : "Create account"}</h2>
+
+      <label>
+        <span>Email</span>
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-               autoComplete="email" required />
+               placeholder="you@example.com" autoComplete="email" required />
       </label>
-      <label>Password
-        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
-               autoComplete={mode === "login" ? "current-password" : "new-password"}
-               minLength={mode === "register" ? 8 : undefined} maxLength={64} required />
+
+      <label>
+        <span>Password</span>
+        <span className="pw">
+          <input type={show ? "text" : "password"} value={password}
+                 onChange={(e) => setPassword(e.target.value)}
+                 placeholder={login ? "Your password" : "At least 8 characters"}
+                 autoComplete={login ? "current-password" : "new-password"}
+                 minLength={login ? undefined : 8} maxLength={64} required />
+          <button type="button" className="pw-toggle" onClick={() => setShow(!show)}>
+            {show ? "Hide" : "Show"}
+          </button>
+        </span>
       </label>
-      {mode === "register" && <p className="hint">8 to 64 characters.</p>}
+
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="primary" disabled={busy}>
-        {busy ? "Please wait…" : mode === "login" ? "Log in" : "Sign up"}
+
+      <button className="primary big" disabled={busy}>
+        {busy ? "Please wait…" : login ? "Log in" : "Sign up"}
       </button>
-      <div className="bar">
+
+      <p className="switch">
+        {login ? "New here?" : "Already have an account?"}{" "}
         <button type="button" className="link"
-                onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}>
-          {mode === "login" ? "Need an account? Sign up" : "Have an account? Log in"}
+                onClick={() => { setMode(login ? "register" : "login"); setError(""); }}>
+          {login ? "Create an account" : "Log in"}
         </button>
+      </p>
+
+      {onCancel && (
         <button type="button" className="link" onClick={onCancel}>Continue without account</button>
-      </div>
+      )}
     </form>
   );
 }

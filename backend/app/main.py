@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from app.chat import router as chat_router
 
 from app.auth import (create_token, current_user, current_user_optional,
                       hash_password, verify_password)
@@ -14,6 +15,7 @@ from app.risk import assess
 Base.metadata.create_all(engine)
 
 app = FastAPI(title="Bloom Nest API")
+app.include_router(chat_router)
 
 
 @app.exception_handler(RequestValidationError)
