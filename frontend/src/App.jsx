@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { api, getToken, setToken } from "./api";
+import { BOT_NAME } from "./botConfig";
 import Logo from "./Logo";
 import Landing from "./Landing";
 import Dashboard from "./Dashboard";
 import AssessForm from "./AssessForm";
 import ChatBot from "./ChatBot";
 import Reports from "./Reports";
+import Insights from "./Insights";
 
 const ico = (d) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -29,6 +31,12 @@ const NAV = [
     <path d="M8 14h2l1.2-2.8 1.8 5.2 1.2-2.4H16" />
   </>)],
 
+  // Bar chart with a sparkle
+  ["insights", "Insights", ico(<>
+    <path d="M4 20.5h16M7 17v-5M12 17V8M17 17v-3" />
+    <path d="M18 3l.9 2.1L21 6l-2.1.9L18 9l-.9-2.1L15 6l2.1-.9z" fill="currentColor" stroke="none" />
+  </>)],
+
   // Document with lines
   ["reports", "Reports", ico(<>
     <path d="M6 3h8l4 4v13a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 20V4.5A1.5 1.5 0 0 1 6 3z"
@@ -36,12 +44,14 @@ const NAV = [
     <path d="M14 3v4h4M8.5 12h7M8.5 15.5h7M8.5 8.5h2.5" />
   </>)],
 
-  // Chat bubble with a sparkle
-  ["chat", "Chatbot", ico(<>
-    <path d="M6 4h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6.5L7.5 21v-3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"
-          fill="currentColor" fillOpacity=".15" />
-    <path d="M12 7.2l1 2.3 2.3 1-2.3 1-1 2.3-1-2.3-2.3-1 2.3-1z"
+  // Robot head with a bow
+  ["chat", BOT_NAME, ico(<>
+    <rect x="4" y="8" width="16" height="12" rx="5" fill="currentColor" fillOpacity=".15" />
+    <path d="M12 8c-2.5-3-5-1.5-4 .5 1 1.2 3 .8 4-.5zM12 8c2.5-3 5-1.5 4 .5-1 1.2-3 .8-4-.5z"
           fill="currentColor" stroke="none" />
+    <circle cx="9" cy="13.5" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="15" cy="13.5" r="1.3" fill="currentColor" stroke="none" />
+    <path d="M9.5 16.5q2.5 1.6 5 0" />
   </>)],
 ];
 
@@ -121,8 +131,11 @@ export default function App() {
             <AssessForm onDone={() => setRefresh((n) => n + 1)} />
           </>
         )}
+        {view === "insights" && <Insights go={setView} />}
         {view === "reports" && <Reports go={setView} />}
-        {view === "chat" && <ChatBot />}
+        <div hidden={view !== "chat"}>
+          <ChatBot />
+        </div>
       </div>
     </div>
   );

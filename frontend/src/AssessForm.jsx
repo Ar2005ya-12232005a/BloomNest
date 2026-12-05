@@ -10,8 +10,31 @@ const TITLES = {
   not_flagged: "No risk flag",
 };
 
+const DANGER_SIGNS = [
+  "Severe headache that won't go away",
+  "Blurred vision or seeing spots",
+  "Pain in the upper belly, just under the ribs",
+  "Heavy vaginal bleeding",
+  "Baby moving much less than usual",
+  "Sudden swelling of face or hands",
+  "Trouble breathing or chest pain",
+  "A seizure (fit) or fainting",
+  "Fluid leaking from the vagina",
+];
+
+// [label, min, max] in the units shown on screen
+const LIMITS = {
+  Age: ["Age", 10, 60],
+  SystolicBP: ["Systolic BP", 50, 260],
+  DiastolicBP: ["Diastolic BP", 30, 160],
+  HeartRate: ["Heart rate", 30, 220],
+};
+const SUGAR = { "mg/dL": [20, 600], "mmol/L": [1, 35] };
+const TEMP = { "°C": [30, 45], "°F": [86, 113] };
+
 export default function AssessForm({ onDone }) {
   const [v, setV] = useState(EMPTY);
+  const [signs, setSigns] = useState([]);
   const [sugarUnit, setSugarUnit] = useState("mg/dL");
   const [tempUnit, setTempUnit] = useState("°C");
   const [result, setResult] = useState(null);
@@ -19,6 +42,19 @@ export default function AssessForm({ onDone }) {
   const [busy, setBusy] = useState(false);
 
   const set = (k) => (e) => setV({ ...v, [k]: e.target.value });
+  const toggle = (s) => setSigns(signs.includes(s) ? signs.filter((x) => x !== s) : [...signs, s]);
+
+  function validate(n) {
+    for (const [k, [label, lo, hi]] of Object.entries(LIMITS)) {
+      if (n[k] < lo || n[k] > hi) return `${label} should be between ${lo} and ${hi}. Please check the number.`;
+    }
+    if (n.DiastolicBP >= n.SystolicBP) return "Systolic (top number) should be higher than diastolic (bottom number).";
+    const [sl, sh] = SUGAR[sugarUnit];
+    if (n.BS < sl || n.BS > sh) return `Blood sugar should be between ${sl} and ${sh} ${sugarUnit}. Please check the number.`;
+    const [tl, th] = TEMP[tempUnit];
+    if (n.BodyTemp < tl || n.BodyTemp > th) return `Temperature should be between ${tl} and ${th} ${tempUnit}. Please check the number.`;
+    return "";
+  }
 
   async function submit(e) {
     e.preventDefault();
@@ -30,19 +66,33 @@ export default function AssessForm({ onDone }) {
       setError("Please fill in every field with a number.");
       return;
     }
+    const problem = validate(n);
+    if (problem) {
+      setError(problem);
+      return;
+    }
 
-    const body = {
+        const body = {
       ...n,
-      BS: sugarUnit === "mg/dL" ? n.BS / 18 : n.BS,                  // API expects mmol/L
-      BodyTemp: tempUnit === "°C" ? (n.BodyTemp * 9) / 5 + 32 : n.BodyTemp, // API expects °F
+      BS: sugarUnit === "mg/dL" ? n.BS / 18 : n.BS,
+      BodyTemp: tempUnit === "°C" ? (n.BodyTemp * 9) / 5 + 32 : n.BodyTemp,
+      symptoms: signs,
     };
 
-    setBusy(true);
+        setBusy(true);
     try {
       setResult(await api("/assess", { method: "POST", body }));
       onDone?.();
     } catch (err) {
-      setError(err.message);
+      if (signs.length > 0) {
+        setResult({
+          level: "urgent",
+          message: "Seek medical care now.",
+          reasons: signs.map((s) => `You reported: ${s.toLowerCase()}`),
+        });
+      } else {
+        setError(err.message);
+      }
     } finally {
       setBusy(false);
     }
@@ -84,6 +134,16 @@ export default function AssessForm({ onDone }) {
         <label>Heart rate (beats per minute)
           <input inputMode="decimal" value={v.HeartRate} onChange={set("HeartRate")} />
         </label>
+
+        <fieldset className="signs">
+          <legend>Right now, do you have any of these?</legend>
+          {DANGER_SIGNS.map((s) => (
+            <label key={s} className="chk">
+              <input type="checkbox" checked={signs.includes(s)} onChange={() => toggle(s)} />
+              <span>{s}</span>
+            </label>
+          ))}
+        </fieldset>
 
         {error && <p className="error" role="alert">{error}</p>}
         <button className="primary" disabled={busy}>{busy ? "Checking…" : "Check"}</button>

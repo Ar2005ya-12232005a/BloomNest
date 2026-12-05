@@ -1,3 +1,6 @@
+import os
+from typing import Annotated
+
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -5,20 +8,21 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from app.chat import router as chat_router
-import os
-from app.reports import router as reports_router
 
 from app.auth import (create_token, current_user, current_user_optional,
                       hash_password, verify_password)
+from app.chat import router as chat_router
 from app.db import Assessment, Base, User, engine, get_db
-from app.risk import assess
+from app.reports import router as reports_router
+from app.risk import MESSAGES, assess
+from app.history import router as history_router
 
 Base.metadata.create_all(engine)
 
 app = FastAPI(title="Bloom Nest API")
 app.include_router(chat_router)
 app.include_router(reports_router)
+app.include_router(history_router)
 
 
 @app.exception_handler(RequestValidationError)
@@ -42,6 +46,7 @@ class Reading(BaseModel):
     BS: float = Field(allow_inf_nan=False)         # mmol/L
     BodyTemp: float = Field(allow_inf_nan=False)   # Fahrenheit
     HeartRate: float = Field(allow_inf_nan=False)
+    symptoms: list[Annotated[str, Field(max_length=100)]] = Field(default_factory=list, max_length=12)
 
 
 class RegisterBody(BaseModel):
@@ -90,10 +95,20 @@ def run(
     db: Session = Depends(get_db),
 ):
     data = r.model_dump()
+    symptoms = data.pop("symptoms")
     result = assess(data)
+
+    if symptoms:  # symptoms always outrank the numbers
+        result = {
+            "level": "urgent",
+            "message": MESSAGES["urgent"],
+            "reasons": [f"You reported: {s.lower()}" for s in symptoms] + result["reasons"],
+            "score": result["score"],
+        }
+
     if user:
         try:  # saving history must never block a safety message
-            db.add(Assessment(user_id=user.id, inputs=data,
+            db.add(Assessment(user_id=user.id, inputs={**data, "symptoms": symptoms},
                               level=result["level"], score=result["score"]))
             db.commit()
         except Exception:
