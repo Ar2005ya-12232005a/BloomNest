@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import Column, DateTime, Integer, String, Text, delete, select
@@ -10,13 +10,18 @@ from app.db import Base, User, get_db
 router = APIRouter()
 
 
+def _now():
+    # naive UTC, matching the other tables
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
 class ChatMessage(Base):
     __tablename__ = "chat_messages"
     id = Column(Integer, primary_key=True)
     user_id = Column(Integer, index=True, nullable=False)
     role = Column(String(10), nullable=False)
     content = Column(Text, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=_now)
 
 
 def save_chat(db: Session, user_id: int, question: str, reply: str):
