@@ -39,3 +39,29 @@ export async function api(path, { method = "GET", body } = {}) {
   }
   return data;
 }
+
+export async function upload(path, file) {
+  const form = new FormData();
+  form.append("file", file);
+
+  let res;
+  try {
+    res = await fetch(BASE + path, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${getToken()}` },
+      body: form,
+    });
+  } catch {
+    throw new Error("Cannot reach the server.");
+  }
+
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    if (res.status === 401) {
+      setToken(null);
+      window.dispatchEvent(new Event("auth-expired"));
+    }
+    throw new Error(formatError(data));
+  }
+  return data;
+}

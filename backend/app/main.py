@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.chat import router as chat_router
 import os
+from app.reports import router as reports_router
 
 from app.auth import (create_token, current_user, current_user_optional,
                       hash_password, verify_password)
@@ -17,6 +18,7 @@ Base.metadata.create_all(engine)
 
 app = FastAPI(title="Bloom Nest API")
 app.include_router(chat_router)
+app.include_router(reports_router)
 
 
 @app.exception_handler(RequestValidationError)
@@ -28,7 +30,7 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.getenv("FRONTEND_URL", "http://localhost:5173,http://localhost:3000").split(","),
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["*"],
 )
 

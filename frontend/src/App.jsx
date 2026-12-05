@@ -6,6 +6,7 @@ import Landing from "./Landing";
 import Dashboard from "./Dashboard";
 import AssessForm from "./AssessForm";
 import ChatBot from "./ChatBot";
+import Reports from "./Reports";
 
 const ico = (d) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -26,6 +27,13 @@ const NAV = [
     <rect x="5" y="4.5" width="14" height="16.5" rx="2.5" fill="currentColor" fillOpacity=".15" />
     <rect x="9" y="2.5" width="6" height="4" rx="1.3" fill="var(--card)" />
     <path d="M8 14h2l1.2-2.8 1.8 5.2 1.2-2.4H16" />
+  </>)],
+
+  // Document with lines
+  ["reports", "Reports", ico(<>
+    <path d="M6 3h8l4 4v13a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 20V4.5A1.5 1.5 0 0 1 6 3z"
+          fill="currentColor" fillOpacity=".15" />
+    <path d="M14 3v4h4M8.5 12h7M8.5 15.5h7M8.5 8.5h2.5" />
   </>)],
 
   // Chat bubble with a sparkle
@@ -113,6 +121,7 @@ export default function App() {
             <AssessForm onDone={() => setRefresh((n) => n + 1)} />
           </>
         )}
+        {view === "reports" && <Reports go={setView} />}
         {view === "chat" && <ChatBot />}
       </div>
     </div>

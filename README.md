@@ -1,120 +1,170 @@
-# Bloom Nest
+# 🌸 Bloom Nest
 
-**A pregnancy health companion that combines machine learning with safety rules to help women know when to seek care.**
+**A maternal health companion: risk screening from everyday readings, a personal dashboard, and an AI assistant that can answer questions about your uploaded medical reports.**
 
-> ⚠️ Prototype for educational and portfolio purposes. It is not a medical device and does not diagnose. If you feel unwell, contact a doctor.
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-Vite-61DAFB?logo=react&logoColor=black)
+![XGBoost](https://img.shields.io/badge/XGBoost-ML-EC6B23)
+![Tests](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)
 
-## Problem
+> ⚠️ **Not a medical device.** Bloom Nest is a portfolio project. It does not diagnose and must not replace professional medical advice.
 
-Between antenatal check-ups, it can be hard to tell which readings need urgent attention.
+<!-- Add a screenshot or GIF here: docs/screenshots/dashboard.png -->
+<!-- ![Bloom Nest dashboard](docs/screenshots/dashboard.png) -->
 
-## Features
+---
 
-| Feature | What it does |
+## What it does
+
+| Feature | Details |
 |---|---|
-| **New check** | Takes age, blood pressure, blood sugar, temperature and heart rate, and returns a colour-coded result |
-| **ML risk model** | XGBoost classifier that flags high-risk readings |
-| **Safety rules** | Fixed rules catch severe blood pressure, high blood pressure and fever |
-| **Input validation** | The model does not score values outside its supported range |
-| **Chatbot** | Conversational help inside the app |
-| **Dashboard** | Gives users a view of their health information |
-| **Encryption** | Protects user data |
+| **Risk screening** | Enter age, blood pressure, blood sugar, temperature and heart rate. Get one of four outcomes: *urgent*, *contact your doctor*, *no flag*, or *can't assess*. |
+| **Dashboard** | Saved checks, trend charts for blood pressure, heart rate and temperature, and a history table. |
+| **Chatbot (Bloom)** | A friendly assistant that explains your latest result in plain language. It runs on Groq (`gpt-oss-120b`). |
+| **Report Q&A (RAG)** | Upload a PDF or text report. Ask questions and get answers grounded in your own document. |
+| **Authentication** | Sign up and log in with JWT and bcrypt-hashed passwords. All data is private per user. |
 
-## Result levels
+## Safety-first design
 
-| Colour | Meaning | Triggered by |
-|---|---|---|
-| 🔴 Red | Seek medical care now | Systolic ≥ 160 **or** diastolic ≥ 110 |
-| 🟠 Amber | Contact your doctor | BP ≥ 140/90 (either number), temperature ≥ 38 °C (100.4 °F), or model flag |
-| 🟢 Green | No risk flag from these readings | No rule or model flag |
-| ⚪ Grey | Can't assess | Input outside the supported range, with no warning rule triggered |
+Health software must fail safely, so these rules were built in on purpose:
 
-## How a check works
+- **The ML model never gets the last word.** Hard clinical rules (for example BP ≥ 160/110) run first and return *urgent* without calling the model.
+- **Out-of-range inputs aren't guessed at.** Values outside the training distribution return *can't assess* instead of a made-up score.
+- **Emergency wording bypasses the LLM.** Messages like "severe headache" or "baby not moving" get a fixed, immediate "seek care now" reply.
+- **The LLM can't downplay a result.** The system prompt forces it to respect the rules-based risk level, and a normal value in an uploaded report never cancels a high current reading.
+- **Saving history can never block a safety message.** `/assess` works even if the database write fails.
+- **Reports are treated as data, not instructions**, which mitigates prompt injection from uploaded files.
+- **Per-user isolation.** Every report query is filtered by `user_id`, and tests verify one user can't read or delete another's report.
 
-```mermaid
-flowchart TD
-    A[User readings] --> B{Severe BP?}
-    B -- Yes --> R[Red: urgent]
-    B -- No --> C{All inputs in range?}
-    C -- No --> D{High BP or fever?}
-    D -- Yes --> M[Amber: contact doctor]
-    D -- No --> G[Grey: can't assess]
-    C -- Yes --> E[XGBoost model + warning rules]
-    E -- Any flag --> M
-    E -- No flag --> N[Green: no risk flag]
+## Architecture
+
 ```
-
-## Model performance
-
-Data: 1,245 cleaned records merged from the [UCI Maternal Health Risk](https://archive.ics.uci.edu/dataset/863) and [Mendeley Maternal Health Risk Assessment](https://data.mendeley.com/datasets/p5w98dvbbk/1) (CC BY 4.0) datasets.
-
-| Metric | Score |
-|---|---|
-| High-risk recall (test) | **0.94** |
-| High-risk precision (test) | 0.77 |
-| Accuracy (test, 249 records) | 0.87 |
-| ROC AUC (cross-validation) | 0.958 |
-
-- Compared Logistic Regression, Random Forest, XGBoost and a neural network
-- Set the decision threshold to **0.16** using training data, favouring fewer missed high-risk cases
-- Model scores above exclude the safety rules
-
-## Test scenarios
-
-Units: blood sugar in mg/dL, temperature in °C.
-
-| # | Age | Systolic | Diastolic | Sugar | Temp | Heart rate | Expected result |
-|---|---|---|---|---|---|---|---|
-| 1 | 25 | 110 | 70 | 117 | 36.7 | 74 | 🟢 No risk flag (with score) |
-| 2 | 25 | 165 | 105 | 117 | 36.7 | 74 | 🔴 Urgent |
-| 3 | 25 | 120 | 112 | 117 | 36.7 | 74 | 🔴 Urgent (diastolic alone) |
-| 4 | 25 | 145 | 92 | 117 | 36.7 | 74 | 🟠 High BP |
-| 5 | 25 | 110 | 70 | 117 | 38.5 | 74 | 🟠 Fever |
-| 6 | 25 | 145 | 92 | 117 | 36.7 | 130 | 🟠 High BP, heart rate out of range |
-| 7 | 25 | 110 | 70 | 117 | 40 | 74 | 🟠 Fever, temperature out of range |
-| 8 | 25 | 110 | 70 | 117 | 36.7 | 130 | ⚪ Heart rate out of range |
-| 9 | 325 | 110 | 70 | 117 | 36.7 | 74 | ⚪ Invalid age |
-| 10 | 70 | 170 | 100 | 117 | 36.7 | 74 | 🔴 Urgent overrides out-of-range |
+React + Vite (frontend)
+        │  JSON over HTTPS (JWT Bearer)
+        ▼
+FastAPI (backend)
+ ├── /auth/*       register · login · me        (bcrypt + JWT)
+ ├── /assess       rules → XGBoost model        (guests allowed)
+ ├── /history      saved checks                 (SQLite via SQLAlchemy)
+ ├── /reports      upload · list · delete       (pypdf → chunks)
+ └── /chat         emergency check → context → LLM
+                         │
+                         ├── latest check + risk level
+                         └── RAG: TF-IDF retrieval over the user's own report chunks
+```
 
 ## Tech stack
 
-**ML:** Python, pandas, scikit-learn, XGBoost, Google Colab  
-**Backend:** FastAPI, Uvicorn, pytest
+**Backend:** Python, FastAPI, SQLAlchemy, SQLite (swappable to MySQL/PostgreSQL via `DATABASE_URL`), PyJWT, bcrypt, Pydantic
+**ML:** XGBoost, scikit-learn, pandas
+**RAG:** pypdf, TF-IDF retrieval (scikit-learn)
+**LLM:** Groq API (OpenAI-compatible), `openai/gpt-oss-120b`
+**Frontend:** React, Vite, React Router, Recharts, react-markdown
+**Testing:** pytest, FastAPI TestClient
 
-## Run the backend
+## The model
+
+- **Data:** two public maternal-health datasets (Mendeley and UCI) merged into about 1,245 rows, roughly 38% labelled high risk.
+- **Features:** Age, SystolicBP, DiastolicBP, BS (mmol/L), BodyTemp (°F), HeartRate.
+- **Model:** XGBoost classifier, exported to portable JSON (`risk_model.json`) with a tuned decision threshold (`risk_meta.json`). The threshold is deliberately low to favour recall.
+
+| Metric (threshold 0.16) | High-risk class |
+|---|---|
+| Recall | 0.97 |
+| Precision | 0.78 |
+
+> These figures were measured on the full dataset, including training rows, so they are optimistic. <!-- TODO: replace with held-out / cross-validated numbers from ml/notebooks. -->
+
+## Getting started
+
+**Prerequisites:** Python 3.11+, Node 18+, and a free [Groq API key](https://console.groq.com).
+
+### 1. Backend
 
 ```powershell
 cd backend
-python -m venv C:\venvs\bloomnest
-C:\venvs\bloomnest\Scripts\Activate.ps1
-pip install -r requirements.txt pytest
-python -m pytest -q
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+Create `backend/.env`:
+
+```
+SECRET_KEY=<run: python -c "import secrets; print(secrets.token_hex(32))">
+XAI_API_KEY=<your Groq key, starts with gsk_>
+XAI_MODEL=openai/gpt-oss-120b
+```
+
+```powershell
 uvicorn app.main:app --reload
 ```
 
-API docs: http://127.0.0.1:8000/docs  
-The API expects blood sugar in **mmol/L** and temperature in **°F**.
+API docs: http://127.0.0.1:8000/docs
 
-## Product decisions
+### 2. Frontend
 
-- **Recall over accuracy:** a missed high-risk case costs more than a false alert
-- **Rules before the model:** scenario testing showed the model barely flagged 160/110
-- **Simpler model kept:** extra tuning gave no meaningful AUC gain
-- **Dataset rejected:** one source had identifiable patient data, a non-commercial licence and incompatible features
+```powershell
+cd frontend
+npm install
+npm run dev
+```
 
-## Limitations
+Open http://localhost:5173.
 
-- Not clinically validated; safety thresholds need review by a gynaecologist
-- Small public dataset; precision on the UCI test records was only 0.46
-- Supported model ranges: age 18–60, BP 70–200 / 40–140, sugar 3–19 mmol/L, temperature 97–103 °F, heart rate 58–100
+### 3. Tests
 
-## Roadmap
+```powershell
+cd backend
+python -m pytest -q
+```
 
-- Clinical review and symptom-based danger signs
-- Better data through a consented clinic partnership
-- Cited answers from health guidelines (RAG)
-- Hindi and Hinglish support
+## Project structure
+
+```
+BloomNest/
+├── backend/
+│   ├── app/
+│   │   ├── main.py        # routes, CORS, validation
+│   │   ├── risk.py        # rules + model inference
+│   │   ├── auth.py        # JWT + bcrypt
+│   │   ├── chat.py        # chatbot, emergency guard, prompts
+│   │   ├── reports.py     # upload / list / delete
+│   │   ├── db.py          # SQLAlchemy models
+│   │   └── rag/           # ingest (PDF → chunks) and retrieve (TF-IDF)
+│   ├── models/            # risk_model.json, risk_meta.json
+│   └── tests/
+├── frontend/src/          # Landing, Dashboard, AssessForm, ChatBot, Reports
+├── ml/                    # notebooks and training (data not committed)
+└── docs/
+```
+
+## Limitations and roadmap
+
+**Known limitations**
+- Scanned reports and photos are not supported (no OCR yet).
+- Retrieval is keyword-based, so it can miss paraphrases.
+- The model was trained on small public datasets and is not clinically validated.
+- Chat history isn't saved, and there is no rate limiting or email verification yet.
+
+**Roadmap**
+- [ ] OCR for scanned reports
+- [ ] Embedding-based retrieval
+- [ ] Rate limiting and password reset
+- [ ] httpOnly cookie auth
+- [ ] Held-out model evaluation with calibration
+- [ ] Docker and deployment
+
+## Privacy
+
+Uploaded reports and readings are stored in the database, and relevant excerpts are sent to the LLM provider (Groq) to generate answers. A production deployment would need HTTPS, encryption at rest, explicit consent and a privacy policy.
+
+## Disclaimer
+
+Bloom Nest is for educational and demonstration purposes only. It is not a medical device and gives no medical advice. If you feel unwell, contact a healthcare professional or your local emergency number.
 
 ## Author
 
-**Arya Sankar Ram TS**
+**Arya Sankar Ram TS** · [LinkedIn](https://www.linkedin.com/in/aryasankarramts) · [GitHub](https://github.com/Ar2005ya-12232005a)
+
