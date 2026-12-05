@@ -19,7 +19,6 @@
 html { background: var(--bg); }
 body {
   margin: 0; color: var(--fg); font: 15px/1.55 system-ui, sans-serif; min-height: 100vh;
-  overflow-x: hidden;
   background: radial-gradient(700px 420px at 90% -10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%), var(--bg);
   background-attachment: fixed;
 }
@@ -103,7 +102,7 @@ th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--line
 .fname { font-weight: 600; overflow-wrap: anywhere; word-break: break-word; }
 
 /* ---------- App shell ---------- */
-.app { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 100vh; }
+.app { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 100vh; overflow-x: clip; }
 .side {
   position: sticky; top: 0; height: 100vh; padding: 18px 12px; display: flex; flex-direction: column; gap: 6px;
   background: var(--card); border-right: 1px solid var(--line);
@@ -144,7 +143,15 @@ th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--line
 
 /* ---------- Chat ---------- */
 .chat { display: flex; flex-direction: column; height: calc(100vh - 90px); }
-.msgs { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 8px 0; }
+.msgs { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 12px 0 16px; }
+/* hide the scrollbar but keep scrolling working */
+.msgs { scrollbar-width: none; -ms-overflow-style: none; }
+.msgs::-webkit-scrollbar { display: none; }
+/* extra breathing room when the speaker changes (user <-> Petal) */
+.msgs > .bubble.me + .botrow,
+.msgs > .botrow + .bubble.me,
+.msgs > .bubble.me + .bubble.bot,
+.msgs > .bubble.bot + .bubble.me { margin-top: 10px; }
 .bubble { max-width: min(80%, 640px); min-width: 0; padding: 10px 14px; border-radius: 10px; overflow-wrap: anywhere; line-height: 1.55; }
 .bubble.me { white-space: pre-wrap; align-self: flex-end; color: #fff; background: var(--accent); border-bottom-right-radius: 3px; }
 .bubble.bot { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 3px; }
