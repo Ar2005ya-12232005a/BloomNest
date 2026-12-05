@@ -6,6 +6,7 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.chat import router as chat_router
+import os
 
 from app.auth import (create_token, current_user, current_user_optional,
                       hash_password, verify_password)
@@ -26,7 +27,7 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000"],
+    allow_origins=os.getenv("FRONTEND_URL", "http://localhost:5173,http://localhost:3000").split(","),
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
