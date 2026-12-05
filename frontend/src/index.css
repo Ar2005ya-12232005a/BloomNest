@@ -19,6 +19,7 @@
 html { background: var(--bg); }
 body {
   margin: 0; color: var(--fg); font: 15px/1.55 system-ui, sans-serif; min-height: 100vh;
+  overflow-x: hidden;
   background: radial-gradient(700px 420px at 90% -10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%), var(--bg);
   background-attachment: fixed;
 }
@@ -29,9 +30,11 @@ h2 { margin: 0 0 4px; font-size: 1rem; font-weight: 700; }
 
 /* ---------- Cards ---------- */
 .card {
-  display: grid; gap: 12px; margin: 12px 0; padding: 18px;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 12px 0; padding: 18px;
+  min-width: 0;
   background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
 }
+.card > * { min-width: 0; }
 
 /* ---------- Forms ---------- */
 label { display: grid; gap: 5px; font-size: .85rem; font-weight: 600; color: var(--grey); }
@@ -45,7 +48,7 @@ input:focus, select:focus { outline: none; border-color: var(--accent); }
 .row > * { flex: 1; }
 .row select { flex: 0 0 92px; }
 @media (min-width: 761px) {
-  form.card { grid-template-columns: 1fr 1fr; }
+  form.card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   form.card > h2, form.card > .error, form.card > .primary, form.card > label:first-of-type { grid-column: 1 / -1; }
 }
 
@@ -53,12 +56,23 @@ button { font: inherit; cursor: pointer; }
 .primary {
   padding: 11px 18px; border: 0; border-radius: 6px; color: #fff; font-weight: 600;
   background: var(--accent); transition: filter .15s;
+  white-space: normal; text-align: center; overflow-wrap: anywhere;
 }
 .primary:hover:not(:disabled) { filter: brightness(1.1); }
 .primary:disabled { opacity: .6; cursor: wait; }
 .link { background: none; border: 0; color: var(--accent); text-decoration: underline; padding: 4px; }
-.error { color: var(--red); margin: 0; font-weight: 600; }
+.error { color: var(--red); margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .disclaimer, .hint { font-size: .8rem; color: var(--grey); }
+.card p { margin: 0; overflow-wrap: anywhere; }
+
+/* Clear, tappable secondary/destructive button */
+.danger {
+  flex: 0 0 auto; padding: 8px 14px; border-radius: 6px; font-size: .85rem; font-weight: 600;
+  color: var(--red); background: var(--red-bg); border: 1px solid var(--red);
+  transition: filter .15s;
+}
+.danger:hover { filter: brightness(1.08); }
+.danger:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
 /* ---------- Results ---------- */
 .result { margin: 12px 0; padding: 16px 18px; border: 1px solid; border-radius: var(--r); }
@@ -79,8 +93,17 @@ th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--line
 .pill.no_prediction { background: var(--grey-bg); color: var(--grey); }
 .pill.not_flagged { background: var(--green-bg); color: var(--green); }
 
+/* ---------- Reports list ---------- */
+.reports { list-style: none; margin: 0; padding: 0; }
+.report {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid var(--line);
+}
+.report-info { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.fname { font-weight: 600; overflow-wrap: anywhere; word-break: break-word; }
+
 /* ---------- App shell ---------- */
-.app { display: grid; grid-template-columns: 224px 1fr; min-height: 100vh; }
+.app { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 100vh; }
 .side {
   position: sticky; top: 0; height: 100vh; padding: 18px 12px; display: flex; flex-direction: column; gap: 6px;
   background: var(--card); border-right: 1px solid var(--line);
@@ -156,7 +179,7 @@ th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--line
 
 /* ---------- Mobile ---------- */
 @media (max-width: 760px) {
-  .app { grid-template-columns: 1fr; padding-bottom: 62px; }
+  .app { grid-template-columns: minmax(0, 1fr); padding-bottom: 62px; }
   .side {
     position: fixed; inset: auto 0 0 0; height: auto; flex-direction: row; align-items: center;
     justify-content: space-around; padding: 6px 8px; z-index: 5;
@@ -170,7 +193,7 @@ th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--line
   .logout { font-size: .72rem; padding: 8px; }
   .content { padding: 16px; }
   .stats { grid-template-columns: 1fr 1fr; }
-  .charts { grid-template-columns: 1fr; }
+  .charts { grid-template-columns: minmax(0, 1fr); }
   .chat { height: calc(100vh - 170px); }
 }
 

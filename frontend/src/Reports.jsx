@@ -41,7 +41,6 @@ export default function Reports({ go }) {
         <h2>Upload a report</h2>
         <p className="hint">
           PDF or text file, up to 5 MB. Scanned pages and photos aren't supported yet.
-          
         </p>
         <input ref={input} type="file" accept=".pdf,.txt,application/pdf,text/plain"
                onChange={onPick} hidden />
@@ -55,18 +54,20 @@ export default function Reports({ go }) {
       {docs && docs.length > 0 && (
         <div className="card">
           <h2>Your reports</h2>
-          <table>
-            <thead><tr><th>File</th><th>Added</th><th></th></tr></thead>
-            <tbody>
-              {docs.map((d) => (
-                <tr key={d.id}>
-                  <td className="fname">{d.filename}</td>
-                  <td>{new Date(d.created_at).toLocaleDateString()}</td>
-                  <td><button className="link" onClick={() => remove(d.id)}>Delete</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ul className="reports">
+            {docs.map((d) => (
+              <li key={d.id} className="report">
+                <div className="report-info">
+                  <span className="fname">{d.filename}</span>
+                  <span className="hint">Added {new Date(d.created_at).toLocaleDateString()}</span>
+                </div>
+                <button type="button" className="danger" onClick={() => remove(d.id)}
+                        aria-label={`Delete ${d.filename}`}>
+                  Delete
+                </button>
+              </li>
+            ))}
+          </ul>
           <button className="primary" onClick={() => go("chat")}>Ask the chatbot about my report</button>
         </div>
       )}
