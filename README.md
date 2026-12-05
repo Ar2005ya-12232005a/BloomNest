@@ -1,4 +1,4 @@
-# Bloom Nest
+# 🌸 Bloom Nest
 
 **A maternal health companion: risk screening from everyday readings, a dashboard and visual insights, and an AI assistant that can answer questions about your uploaded medical reports.**
 
