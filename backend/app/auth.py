@@ -17,20 +17,30 @@ if not SECRET_KEY:
 
 ALGORITHM = "HS256"
 TOKEN_HOURS = 8
+MAX_PASSWORD_BYTES = 72  # bcrypt's limit
 bearer = HTTPBearer(auto_error=False)
 
 
+def _too_long(password: str) -> bool:
+    return len(password.encode()) > MAX_PASSWORD_BYTES
+
+
 def hash_password(password: str) -> str:
+    if _too_long(password):
+        raise HTTPException(status_code=422, detail="Password is too long. Please use a shorter one.")
     return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
 
 def verify_password(password: str, hashed: str) -> bool:
+    if _too_long(password):
+        return False
     return bcrypt.checkpw(password.encode(), hashed.encode())
 
 
 def create_token(user_id: int) -> str:
-    exp = datetime.now(timezone.utc) + timedelta(hours=TOKEN_HOURS)
-    return jwt.encode({"sub": str(user_id), "exp": exp}, SECRET_KEY, algorithm=ALGORITHM)
+    now = datetime.now(timezone.utc)
+    payload = {"sub": str(user_id), "iat": now, "exp": now + timedelta(hours=TOKEN_HOURS)}
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
 def current_user_optional(
@@ -41,7 +51,12 @@ def current_user_optional(
     if not creds:
         return None
     try:
-        payload = jwt.decode(creds.credentials, SECRET_KEY, algorithms=[ALGORITHM])
+        payload = jwt.decode(
+            creds.credentials,
+            SECRET_KEY,
+            algorithms=[ALGORITHM],
+            options={"require": ["sub", "exp"]},
+        )
         return db.get(User, int(payload["sub"]))
     except (jwt.PyJWTError, KeyError, ValueError):
         return None
