@@ -73,14 +73,25 @@ button { font: inherit; cursor: pointer; }
 .danger:hover { filter: brightness(1.08); }
 .danger:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
-/* ---------- Results ---------- */
-.result { margin: 12px 0; padding: 16px 18px; border: 1px solid; border-radius: var(--r); }
-.result h2 { color: inherit; font-weight: 600; font-size: .9rem; opacity: .85; }
-.result .msg { font-size: 1.1rem; font-weight: 700; margin: 0 0 10px; }
-.result.urgent { background: var(--red-bg); color: var(--red); border-color: var(--red); }
-.result.contact_doctor { background: var(--amber-bg); color: var(--amber); border-color: var(--amber); }
-.result.no_prediction { background: var(--grey-bg); color: var(--grey); border-color: var(--grey); }
-.result.not_flagged { background: var(--green-bg); color: var(--green); border-color: var(--green); }
+/* ---------- Results (slim, premium banner) ---------- */
+.result {
+  position: relative; margin: 12px 0; padding: 14px 18px 14px 20px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card); color: var(--fg); overflow: hidden;
+}
+.result::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: currentColor;
+}
+.result.urgent { color: var(--red); background: color-mix(in srgb, var(--red) 8%, var(--card)); border-color: color-mix(in srgb, var(--red) 40%, var(--line)); }
+.result.contact_doctor { color: var(--amber); background: color-mix(in srgb, var(--amber) 7%, var(--card)); border-color: color-mix(in srgb, var(--amber) 35%, var(--line)); }
+.result.no_prediction { color: var(--grey); background: var(--card); }
+.result.not_flagged { color: var(--green); background: color-mix(in srgb, var(--green) 6%, var(--card)); border-color: color-mix(in srgb, var(--green) 30%, var(--line)); }
+
+.result h2 { font-size: .78rem; font-weight: 500; opacity: .8; margin: 0 0 2px; color: inherit; }
+.result .msg { font-size: 1rem; font-weight: 600; margin: 0 0 10px; color: var(--fg); }
+.result p { color: var(--fg); font-size: .9rem; }
+.result .primary { padding: 8px 14px; font-size: .88rem; }
+.result ul { margin: 6px 0 0; padding-left: 18px; color: var(--fg); font-size: .9rem; }
 
 /* ---------- Table / pills ---------- */
 table { width: 100%; border-collapse: collapse; font-size: .88rem; }
@@ -231,7 +242,6 @@ th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--line
 .bot-head { display: flex; align-items: center; gap: 12px; }
 .bot-head .page { margin: 0; }
 .bot-sub { margin: 0; font-size: .85rem; color: var(--grey); display: flex; align-items: center; gap: 6px; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; }
 .bot-avatar { flex: 0 0 auto; display: grid; place-items: center; }
 .bot-avatar.big { filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--accent) 35%, transparent)); }
 
@@ -254,3 +264,32 @@ th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--line
 .chk { display: flex; align-items: center; gap: 10px; font-size: .92rem; font-weight: 400; color: var(--fg); cursor: pointer; }
 .chk input { width: 18px; height: 18px; flex: 0 0 18px; accent-color: var(--accent); }
 @media (min-width: 761px) { .signs { grid-column: 1 / -1; } }
+
+/* ---------- Insights ---------- */
+.metrics { display: grid; gap: 26px; margin-top: 6px; }
+.metric { display: grid; gap: 8px; }
+.m-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.m-name { font-weight: 500; font-size: .92rem; color: var(--grey); }
+.m-val { font-size: 1.15rem; font-weight: 600; letter-spacing: -.01em; }
+.m-val small { font-size: .8rem; font-weight: 500; color: var(--grey); }
+
+/* thin track with a gap between zones */
+.m-bar { position: relative; display: flex; gap: 3px; height: 4px; margin: 4px 0 2px; overflow: visible; }
+.seg { height: 100%; border-radius: 999px; opacity: .35; }
+.seg.ok { background: var(--green); }
+.seg.warn { background: var(--amber); }
+.seg.bad { background: var(--red); }
+
+/* small pin with a soft ring */
+.pin {
+  position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%;
+  transform: translate(-50%, -50%); background: var(--fg);
+  border: 2px solid var(--card);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fg) 35%, transparent), 0 2px 8px rgba(0, 0, 0, .45);
+}
+
+.m-bot { display: flex; justify-content: space-between; gap: 12px; font-size: .8rem; color: var(--grey); }
+.m-word { font-weight: 600; }
+.m-word.ok { color: var(--green); }
+.m-word.warn { color: var(--amber); }
+.m-word.bad { color: var(--red); }

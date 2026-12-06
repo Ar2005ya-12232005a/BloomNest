@@ -1,1 +1,5 @@
 https://frontend-cyan-six-t8pnt6j9bp.vercel.app/
+
+C:\venvs\bloomnest\Scripts\Activate.ps1
+
+uvicorn app.main:app --reload
